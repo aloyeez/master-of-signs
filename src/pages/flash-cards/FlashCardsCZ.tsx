@@ -23,6 +23,8 @@ import { Moon, Sun, ArrowLeft, ArrowRight, RotateCcw, Filter } from 'lucide-reac
 import { useColorMode } from '@chakra-ui/color-mode';
 import { czechRoadSigns, type RoadSign } from '../../data/czechSigns';
 import { useTranslation } from '../../hooks/useTranslation';
+import { useProgress } from '../../hooks/useProgress';
+import type { QuizResult } from '../../types/progress';
 
 // Use imported Czech road signs data
 const flashcards = czechRoadSigns;
@@ -31,6 +33,7 @@ const FlashCardsCZ: React.FC = () => {
   const history = useHistory();
   const { colorMode, toggleColorMode } = useColorMode();
   const { t } = useTranslation();
+  const { recordQuiz, updateSignProgress } = useProgress();
 
   // Category selection
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -44,6 +47,7 @@ const FlashCardsCZ: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [activeFlashcards, setActiveFlashcards] = useState<RoadSign[]>([]);
   const [learnedSignIds, setLearnedSignIds] = useState<number[]>([]);
+  const [sessionStartTime, setSessionStartTime] = useState<number>(0);
 
   const categories = [
     { key: 'All', label: t('flashcards.categories.all') },
@@ -81,6 +85,34 @@ const FlashCardsCZ: React.FC = () => {
   const currentCard = activeFlashcards[currentIndex];
   const isComplete = currentIndex >= activeFlashcards.length;
 
+  // Record flashcard session when complete
+  useEffect(() => {
+    if (isComplete && activeFlashcards.length > 0 && selectedCategory) {
+      const timeSpent = Math.floor((Date.now() - sessionStartTime) / 1000);
+      const correctAnswers = sessionAlreadyDone.length;
+      const wrongAnswers = sessionStillLearning.length;
+      const totalQuestions = activeFlashcards.length;
+      const score = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
+      const signIds = activeFlashcards.map(card => card.id);
+
+      const sessionResult: QuizResult = {
+        id: `flashcard-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        country: 'CZ',
+        quizType: 'flashcards',
+        category: selectedCategory,
+        date: new Date().toISOString(),
+        totalQuestions,
+        correctAnswers,
+        wrongAnswers,
+        score,
+        timeSpent,
+        signIds,
+      };
+
+      recordQuiz(sessionResult);
+    }
+  }, [isComplete]);
+
   // Generate flashcards based on category, excluding already learned signs
   const startSession = (category: string, practiceAll: boolean = false) => {
     let selectedSigns = [...flashcards];
@@ -102,6 +134,7 @@ const FlashCardsCZ: React.FC = () => {
     setSessionStarted(true);
     setSessionStillLearning([]);
     setSessionAlreadyDone([]);
+    setSessionStartTime(Date.now());
   };
 
   const handleCardClick = () => {
@@ -118,6 +151,8 @@ const FlashCardsCZ: React.FC = () => {
       if (!sessionStillLearning.includes(cardId)) {
         setSessionStillLearning([...sessionStillLearning, cardId]);
       }
+      // Track as "wrong" in progress (still learning)
+      updateSignProgress('CZ', cardId, false);
     } else {
       // Only add if not already in the array
       if (!sessionAlreadyDone.includes(cardId)) {
@@ -126,6 +161,8 @@ const FlashCardsCZ: React.FC = () => {
         // Save to localStorage immediately when marked as done
         saveLearnedSigns([cardId]);
       }
+      // Track as "correct" in progress (mastered)
+      updateSignProgress('CZ', cardId, true);
     }
 
     // Move to next card with smooth animation

@@ -21,9 +21,10 @@ import {
   Input,
   Grid,
 } from '@chakra-ui/react';
-import { Moon, Sun, Filter } from 'lucide-react';
+import { Moon, Sun, Filter, BookOpen } from 'lucide-react';
 import { useColorMode } from '@chakra-ui/color-mode';
 import { czechRoadSigns } from '../../data/czechSigns';
+import { WikipediaModal } from '../../components/WikipediaModal';
 
 // Use imported Czech road signs data
 const roadSigns = czechRoadSigns;
@@ -33,6 +34,8 @@ const SignsList: React.FC = () => {
   const { colorMode, toggleColorMode } = useColorMode();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [wikiModalOpen, setWikiModalOpen] = useState(false);
+  const [selectedSign, setSelectedSign] = useState<{ name: string; category: string } | null>(null);
 
   const categories = ['All', 'Warning', 'Prohibition'];
 
@@ -52,6 +55,16 @@ const SignsList: React.FC = () => {
       case 'Informative': return 'green';
       default: return 'gray';
     }
+  };
+
+  const openWikipediaModal = (signName: string, category: string) => {
+    setSelectedSign({ name: signName, category });
+    setWikiModalOpen(true);
+  };
+
+  const closeWikipediaModal = () => {
+    setWikiModalOpen(false);
+    setSelectedSign(null);
   };
 
   return (
@@ -282,8 +295,24 @@ const SignsList: React.FC = () => {
                       }}
                       cursor="pointer"
                       transition="all 0.3s ease"
+                      onClick={() => openWikipediaModal(sign.name, sign.category)}
                     >
                       <VStack align="start" gap={4}>
+                        <HStack justify="space-between" w="100%" align="start">
+                          <HStack gap={2}>
+                            <BookOpen size={16} color={colorMode === 'light' ? '#d4a574' : '#d4a574'} />
+                            <Text fontSize="xs" color={colorMode === 'light' ? '#d4a574' : '#d4a574'} fontWeight="bold">
+                              Click for Wikipedia info
+                            </Text>
+                          </HStack>
+                          <Badge
+                            colorScheme={getCategoryColor(sign.category)}
+                            fontSize="xs"
+                          >
+                            {sign.category}
+                          </Badge>
+                        </HStack>
+
                         <HStack justify="space-between" w="100%" align="start">
                           <Box
                             w="100px"
@@ -313,12 +342,6 @@ const SignsList: React.FC = () => {
                               }}
                             />
                           </Box>
-                          <Badge 
-                            colorScheme={getCategoryColor(sign.category)} 
-                            fontSize="xs"
-                          >
-                            {sign.category}
-                          </Badge>
                         </HStack>
 
                         <VStack align="start" gap={2} w="100%">
@@ -377,6 +400,16 @@ const SignsList: React.FC = () => {
           </Container>
         </Box>
       </IonContent>
+
+      {/* Wikipedia Modal */}
+      {selectedSign && (
+        <WikipediaModal
+          isOpen={wikiModalOpen}
+          onClose={closeWikipediaModal}
+          signName={selectedSign.name}
+          signCategory={selectedSign.category}
+        />
+      )}
     </IonPage>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   IonPage,
   IonHeader,
@@ -24,6 +24,8 @@ import {
 import { Moon, Sun, CheckCircle, XCircle, RotateCcw, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useColorMode } from '@chakra-ui/color-mode';
 import { czechRoadSigns, type RoadSign } from '../../data/czechSigns';
+import { useProgress } from '../../hooks/useProgress';
+import type { QuizResult } from '../../types/progress';
 
 // Use imported Czech road signs data
 const roadSigns = czechRoadSigns;
@@ -37,6 +39,7 @@ interface TrueFalseQuestion {
 const TrueFalseCZ: React.FC = () => {
   const history = useHistory();
   const { colorMode, toggleColorMode } = useColorMode();
+  const { recordQuiz, updateSignProgress } = useProgress();
 
   // Category selection
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -50,8 +53,34 @@ const TrueFalseCZ: React.FC = () => {
   const [correctAnswers, setCorrectAnswers] = useState<number[]>([]);
   const [wrongAnswers, setWrongAnswers] = useState<number[]>([]);
   const [quizFinished, setQuizFinished] = useState(false);
+  const [quizStartTime, setQuizStartTime] = useState<number>(0);
 
   const categories = ['Random', 'Warning', 'Prohibition'];
+
+  // Record quiz when finished
+  useEffect(() => {
+    if (quizFinished && selectedCategory && questions.length > 0) {
+      const timeSpent = Math.floor((Date.now() - quizStartTime) / 1000);
+      const score = Math.round((correctAnswers.length / questions.length) * 100);
+      const signIds = questions.map(q => q.sign.id);
+
+      const quizResult: QuizResult = {
+        id: `quiz-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        country: 'CZ',
+        quizType: 'true-false',
+        category: selectedCategory,
+        date: new Date().toISOString(),
+        totalQuestions: questions.length,
+        correctAnswers: correctAnswers.length,
+        wrongAnswers: wrongAnswers.length,
+        score,
+        timeSpent,
+        signIds,
+      };
+
+      recordQuiz(quizResult);
+    }
+  }, [quizFinished]);
 
   // Generate true/false questions
   const generateQuiz = (category: string) => {
@@ -98,6 +127,7 @@ const TrueFalseCZ: React.FC = () => {
   const handleCategorySelect = (category: string) => {
     setSelectedCategory(category);
     generateQuiz(category);
+    setQuizStartTime(Date.now());
   };
 
   const handleAnswerSelect = (answer: boolean) => {
@@ -114,6 +144,9 @@ const TrueFalseCZ: React.FC = () => {
     } else {
       setWrongAnswers([...wrongAnswers, currentQuestionIndex]);
     }
+
+    // Update individual sign progress
+    updateSignProgress('CZ', currentQuestion.sign.id, isCorrect);
   };
 
   const handleNextQuestion = () => {
