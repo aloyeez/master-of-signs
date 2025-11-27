@@ -16,7 +16,7 @@ interface WikipediaModalProps {
 
 export const WikipediaModal: React.FC<WikipediaModalProps> = ({ isOpen, onClose, signName, signCategory }) => {
   const { colorMode } = useColorMode();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [wikiData, setWikiData] = useState<WikipediaPage | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,22 +25,22 @@ export const WikipediaModal: React.FC<WikipediaModalProps> = ({ isOpen, onClose,
     if (isOpen && signName) {
       loadWikipediaData();
     }
-  }, [isOpen, signName]);
+  }, [isOpen, signName, language]);
 
   const loadWikipediaData = async () => {
     setIsLoading(true);
     setError(null);
 
     try {
-      const data = await getCachedRoadSignInfo(signName);
+      const data = await getCachedRoadSignInfo(signName, language);
 
       if (data) {
         setWikiData(data);
       } else {
-        setError('No Wikipedia information found for this sign.');
+        setError(t('No Wikipedia information found for this sign.'));
       }
     } catch (err) {
-      setError('Failed to load Wikipedia data. Please try again.');
+      setError(t('Failed to load Wikipedia data. Please try again.'));
       console.error('Error loading Wikipedia data:', err);
     } finally {
       setIsLoading(false);

@@ -16,27 +16,34 @@ export interface WikipediaPage {
   url: string;
 }
 
-const WIKIPEDIA_API_BASE = 'https://en.wikipedia.org/w/api.php';
+// Get Wikipedia API base URL - always use English Wikipedia
+const getWikipediaApiBase = (lang: string = 'en'): string => {
+  // Always use English Wikipedia for better content availability
+  return `https://en.wikipedia.org/w/api.php`;
+};
 
-export const searchWikipedia = async (query: string): Promise<WikipediaSearchResult[]> => {
+export const searchWikipedia = async (query: string, lang: string = 'en'): Promise<WikipediaSearchResult[]> => {
   try {
+    // Always search in English
+    const searchTerms = `${query} road sign traffic`;
+
     const params = new URLSearchParams({
       action: 'query',
       list: 'search',
-      srsearch: `${query} road sign traffic`,
+      srsearch: searchTerms,
       format: 'json',
       origin: '*',
-      srlimit: '3',
+      srlimit: '5',
     });
 
-    const response = await fetch(`${WIKIPEDIA_API_BASE}?${params}`);
+    const response = await fetch(`${getWikipediaApiBase(lang)}?${params}`);
     const data = await response.json();
 
     if (data.query && data.query.search) {
       return data.query.search.map((result: any) => ({
         title: result.title,
         pageid: result.pageid,
-        snippet: result.snippet.replace(/<[^>]*>/g, ''), 
+        snippet: result.snippet.replace(/<[^>]*>/g, ''),
       }));
     }
 
@@ -47,7 +54,7 @@ export const searchWikipedia = async (query: string): Promise<WikipediaSearchRes
   }
 };
 
-export const getWikipediaPage = async (pageId: number): Promise<WikipediaPage | null> => {
+export const getWikipediaPage = async (pageId: number, lang: string = 'en'): Promise<WikipediaPage | null> => {
   try {
     const params = new URLSearchParams({
       action: 'query',
@@ -62,7 +69,7 @@ export const getWikipediaPage = async (pageId: number): Promise<WikipediaPage | 
       origin: '*',
     });
 
-    const response = await fetch(`${WIKIPEDIA_API_BASE}?${params}`);
+    const response = await fetch(`${getWikipediaApiBase(lang)}?${params}`);
     const data = await response.json();
 
     if (data.query && data.query.pages) {
@@ -86,7 +93,7 @@ export const getWikipediaPage = async (pageId: number): Promise<WikipediaPage | 
   }
 };
 
-export const getWikipediaByTitle = async (title: string): Promise<WikipediaPage | null> => {
+export const getWikipediaByTitle = async (title: string, lang: string = 'en'): Promise<WikipediaPage | null> => {
   try {
     const params = new URLSearchParams({
       action: 'query',
@@ -101,7 +108,7 @@ export const getWikipediaByTitle = async (title: string): Promise<WikipediaPage 
       origin: '*',
     });
 
-    const response = await fetch(`${WIKIPEDIA_API_BASE}?${params}`);
+    const response = await fetch(`${getWikipediaApiBase(lang)}?${params}`);
     const data = await response.json();
 
     if (data.query && data.query.pages) {
@@ -126,18 +133,78 @@ export const getWikipediaByTitle = async (title: string): Promise<WikipediaPage 
   }
 };
 
-export const getRoadSignInfo = async (signName: string): Promise<WikipediaPage | null> => {
+// Always use English Wikipedia page for road signs
+const getWikipediaPageForLanguage = (lang: string): string => {
+  return 'Road signs';
+};
+
+export const getRoadSignInfo = async (signName: string, lang: string = 'en'): Promise<WikipediaPage | null> => {
   try {
-    const directPage = await getWikipediaByTitle(`${signName} (road sign)`);
-    if (directPage) {
-      return directPage;
+    // Strategy: Try to find specific article first, then fall back to general article
+
+    // 1. Try specific formats for the sign name
+    const directFormats = [
+      signName, // Exact name (e.g., "Stop sign")
+      `${signName} (road sign)`,
+      `${signName} (traffic sign)`,
+      `${signName} sign`,
+    ];
+
+    console.log(`Searching Wikipedia for: ${signName}`);
+
+    for (const format of directFormats) {
+      console.log(`Trying format: ${format}`);
+      const directPage = await getWikipediaByTitle(format, lang);
+      if (directPage && directPage.extract && directPage.extract !== 'No description available.') {
+        console.log(`Found specific article: ${directPage.title}`);
+        return directPage;
+      }
     }
 
-    const searchResults = await searchWikipedia(signName);
+    // 2. Try searching Wikipedia for the sign
+    console.log(`Searching Wikipedia with query...`);
+    const searchResults = await searchWikipedia(signName, lang);
 
     if (searchResults.length > 0) {
-      const page = await getWikipediaPage(searchResults[0].pageid);
-      return page;
+      // Prioritize results that match the sign name closely
+      for (const result of searchResults) {
+        const title = result.title.toLowerCase();
+        const searchName = signName.toLowerCase();
+
+        // Check if title contains the sign name or is very similar
+        if (title.includes(searchName) || searchName.includes(title)) {
+          console.log(`Found matching search result: ${result.title}`);
+          const page = await getWikipediaPage(result.pageid, lang);
+          if (page && page.extract && page.extract !== 'No description available.') {
+            return page;
+          }
+        }
+      }
+
+      // If no exact match, try any traffic-related result
+      for (const result of searchResults) {
+        const title = result.title.toLowerCase();
+        if (title.includes('sign') || title.includes('traffic') ||
+            title.includes('road') || title.includes('highway')) {
+          console.log(`Found traffic-related result: ${result.title}`);
+          const page = await getWikipediaPage(result.pageid, lang);
+          if (page && page.extract && page.extract !== 'No description available.') {
+            return page;
+          }
+        }
+      }
+    }
+
+    // 3. Last resort - return general "Road signs" article
+    console.log(`No specific article found, returning general "Road signs" article`);
+    const generalPage = getWikipediaPageForLanguage(lang);
+    const mainPage = await getWikipediaByTitle(generalPage, lang);
+
+    if (mainPage && mainPage.extract && mainPage.extract !== 'No description available.') {
+      return {
+        ...mainPage,
+        title: `Road Signs - ${signName}`,
+      };
     }
 
     return null;
@@ -149,14 +216,15 @@ export const getRoadSignInfo = async (signName: string): Promise<WikipediaPage |
 
 const wikiCache = new Map<string, WikipediaPage>();
 
-export const getCachedRoadSignInfo = async (signName: string): Promise<WikipediaPage | null> => {
-  const cacheKey = signName.toLowerCase();
+export const getCachedRoadSignInfo = async (signName: string, lang: string = 'en'): Promise<WikipediaPage | null> => {
+  // Always use English, ignore lang parameter
+  const cacheKey = `${signName.toLowerCase()}-en`;
 
   if (wikiCache.has(cacheKey)) {
     return wikiCache.get(cacheKey)!;
   }
 
-  const result = await getRoadSignInfo(signName);
+  const result = await getRoadSignInfo(signName, 'en');
 
   if (result) {
     wikiCache.set(cacheKey, result);
