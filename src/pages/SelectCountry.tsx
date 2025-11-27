@@ -37,13 +37,20 @@ const SelectCountry: React.FC = () => {
       signsCount: 180,
       learningModes: 5,
     },
+    {
+      code: 'AT',
+      nameKey: 'selectCountry.austria',
+      flag: '🇦🇹',
+      signsCount: 12,
+      learningModes: 5,
+    },
   ];
 
   const comingSoon = [
     { code: 'PL', name: 'Poland', flag: '🇵🇱' },
     { code: 'DE', name: 'Germany', flag: '🇩🇪' },
+    { code: 'SK', name: 'Slovakia', flag: '🇸🇰' },
     { code: 'GB', name: 'United Kingdom', flag: '🇬🇧' },
-    { code: 'UA', name: 'Ukraine', flag: '🇺🇦' },
   ];
 
   const handleCountrySelect = (countryCode: string) => {

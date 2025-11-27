@@ -61,8 +61,8 @@ const Czechia: React.FC = () => {
   const userProgress = {
     signsLearned,
     totalSigns,
-    quizzesTaken: 0, // TODO: implement quiz tracking
-    averageScore: 0, // TODO: implement score tracking
+    quizzesTaken: 0, 
+    averageScore: 0,
     masteryLevel: getMasteryLevel(),
   };
 
@@ -130,12 +130,10 @@ const Czechia: React.FC = () => {
             '--padding-bottom': '12px',
           }}
         >
-          <Box 
-            px={4} 
+          <Box
+            px={4}
             py={3}
             bg={colorMode === 'light' ? 'white' : '#2c1810'}
-            borderBottomWidth="1px"
-            borderBottomColor={colorMode === 'light' ? '#d4a574' : '#8b6f47'}
           >
             <Flex justify="space-between" align="center">
               <HStack gap={3}>

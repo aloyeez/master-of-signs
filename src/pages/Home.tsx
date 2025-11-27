@@ -38,12 +38,10 @@ const Home: React.FC = () => {
             '--padding-bottom': '12px',
           }}
         >
-          <Box 
-            px={4} 
+          <Box
+            px={4}
             py={3}
             bg={colorMode === 'light' ? 'white' : '#2c1810'}
-            borderBottomWidth="1px"
-            borderBottomColor={colorMode === 'light' ? '#d4a574' : '#8b6f47'}
           >
             <Flex justify="space-between" align="center">
               <HStack gap={3}>
@@ -183,6 +181,52 @@ const Home: React.FC = () => {
                       </Heading>
                       <Text color={colorMode === 'light' ? '#795548' : '#8d6e63'} fontSize="md">
                         {t('home.selectCountry')}
+                      </Text>
+                    </VStack>
+                    <Box color={colorMode === 'light' ? '#d4a574' : '#d4a574'}>
+                      <ArrowRight size={24} />
+                    </Box>
+                  </HStack>
+                </Box>
+
+                <Box
+                  p={6}
+                  borderRadius="xl"
+                  bg={colorMode === 'light' ? 'white' : '#2c1810'}
+                  borderWidth="1px"
+                  borderColor={colorMode === 'light' ? '#e8dcc8' : '#5d4037'}
+                  _hover={{
+                    transform: 'translateY(-4px)',
+                    shadow: 'xl',
+                    borderColor: colorMode === 'light' ? '#d4a574' : '#d4a574',
+                  }}
+                  cursor="pointer"
+                  onClick={() => history.push('/statistics')}
+                  transition="all 0.3s ease"
+                >
+                  <HStack gap={5} align="center">
+                    <Box
+                      bg={colorMode === 'light' ? '#f5e6d3' : '#3e2723'}
+                      color={colorMode === 'light' ? '#d4a574' : '#d4a574'}
+                      w="60px"
+                      h="60px"
+                      borderRadius="xl"
+                      display="flex"
+                      alignItems="center"
+                      justifyContent="center"
+                      fontSize="3xl"
+                      flexShrink={0}
+                      borderWidth="1px"
+                      borderColor={colorMode === 'light' ? '#e8dcc8' : '#5d4037'}
+                    >
+                      📊
+                    </Box>
+                    <VStack align="start" flex={1} gap={1}>
+                      <Heading size="lg" color={colorMode === 'light' ? '#3e2723' : '#d7ccc8'}>
+                        Statistics
+                      </Heading>
+                      <Text color={colorMode === 'light' ? '#795548' : '#8d6e63'} fontSize="md">
+                        Track your learning progress
                       </Text>
                     </VStack>
                     <Box color={colorMode === 'light' ? '#d4a574' : '#d4a574'}>
