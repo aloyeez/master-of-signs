@@ -17,16 +17,29 @@ import {
   IconButton,
   Container,
   Flex,
+  Input,
+  Button,
+  Textarea,
+  Code,
+  createToaster,
 } from '@chakra-ui/react';
-import { Moon, Sun, Globe, Bell, Volume2, Eye, Smartphone, Check, X, Languages } from 'lucide-react';
+import { Moon, Sun, Globe, Bell, Volume2, Eye, Smartphone, Check, X, Languages, Download, Upload, Copy, Cloud, CloudOff } from 'lucide-react';
 import { useColorMode } from '@chakra-ui/color-mode';
 import { useTranslation } from '../hooks/useTranslation';
+import { useProgress } from '../hooks/useProgress';
 import type { Language } from '../contexts/LanguageContext';
+import { isSyncAvailable, exportProgress, importProgress, applyImportedData, deletePINData } from '../services/syncService';
+
+const toaster = createToaster({
+  placement: 'top',
+  duration: 3000,
+});
 
 const Settings: React.FC = () => {
   const history = useHistory();
   const { colorMode, toggleColorMode } = useColorMode();
   const { t, language, setLanguage } = useTranslation();
+  const { resetProgress } = useProgress();
 
   // Settings state
   const [settings, setSettings] = useState({
@@ -37,6 +50,15 @@ const Settings: React.FC = () => {
     offlineMode: false,
   });
 
+  // Sync state
+  const [showExport, setShowExport] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [exportPIN, setExportPIN] = useState('');
+  const [importPIN, setImportPIN] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const syncAvailable = isSyncAvailable();
+
   const handleToggle = (key: string) => {
     setSettings(prev => ({
       ...prev,
@@ -46,6 +68,80 @@ const Settings: React.FC = () => {
 
   const handleLanguageChange = (lang: Language) => {
     setLanguage(lang);
+  };
+
+  const handleResetProgress = () => {
+    if (confirm('Are you sure you want to reset all your progress? This action cannot be undone.')) {
+      resetProgress();
+      alert('All progress has been reset successfully.');
+    }
+  };
+
+  const handleExportData = async () => {
+    setIsExporting(true);
+    setShowExport(false); // Reset
+    setExportPIN(''); // Reset
+
+    try {
+      const result = await exportProgress();
+
+      setExportPIN(result.pin);
+      setShowExport(true);
+
+      toaster.success({
+        title: t('settings.sync.exportSuccess'),
+        description: t('settings.sync.exportSuccessDesc'),
+      });
+    } catch (error) {
+      toaster.error({
+        title: t('settings.sync.exportFailed'),
+        description: error instanceof Error ? error.message : t('settings.sync.exportFailedDesc'),
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleImportData = async () => {
+    if (!importPIN || importPIN.length !== 6) {
+      toaster.error({
+        title: t('settings.sync.invalidPin'),
+        description: t('settings.sync.invalidPinDesc'),
+      });
+      return;
+    }
+
+    setIsImporting(true);
+    try {
+      const syncData = await importProgress(importPIN);
+      applyImportedData(syncData);
+
+      // Delete PIN data from Firestore after successful import
+      await deletePINData(importPIN);
+
+      toaster.success({
+        title: t('settings.sync.importSuccess'),
+        description: t('settings.sync.importSuccessDesc'),
+      });
+      setImportPIN('');
+      setShowImport(false);
+      setTimeout(() => window.location.reload(), 1500);
+    } catch (error) {
+      toaster.error({
+        title: t('settings.sync.importFailed'),
+        description: error instanceof Error ? error.message : t('settings.sync.importFailedDesc'),
+      });
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const handleCopyPIN = () => {
+    navigator.clipboard.writeText(exportPIN);
+    toaster.success({
+      title: t('settings.sync.copied'),
+      description: t('settings.sync.copiedDesc'),
+    });
   };
 
   const settingsGroups = [
@@ -71,40 +167,40 @@ const Settings: React.FC = () => {
       ],
     },
     {
-      title: 'Learning',
+      title: t('settings.learning'),
       icon: <Globe size={20} />,
       items: [
         {
           key: 'showHints',
-          label: 'Show Hints',
-          description: 'Display helpful hints during quizzes',
+          label: t('settings.showHints'),
+          description: t('settings.showHintsDesc'),
           value: settings.showHints,
           onChange: () => handleToggle('showHints'),
         },
         {
           key: 'autoPlayQuiz',
-          label: 'Auto-advance Quiz',
-          description: 'Automatically move to next question',
+          label: t('settings.autoPlayQuiz'),
+          description: t('settings.autoPlayQuizDesc'),
           value: settings.autoPlayQuiz,
           onChange: () => handleToggle('autoPlayQuiz'),
         },
       ],
     },
     {
-      title: 'Notifications',
+      title: t('settings.notifications'),
       icon: <Bell size={20} />,
       items: [
         {
           key: 'notifications',
-          label: 'Push Notifications',
-          description: 'Get reminders to practice',
+          label: t('settings.pushNotifications'),
+          description: t('settings.pushNotificationsDesc'),
           value: settings.notifications,
           onChange: () => handleToggle('notifications'),
         },
         {
           key: 'sound',
-          label: 'Sound Effects',
-          description: 'Play sounds for correct/incorrect answers',
+          label: t('settings.soundEffects'),
+          description: t('settings.soundEffectsDesc'),
           value: settings.sound,
           onChange: () => handleToggle('sound'),
           icon: <Volume2 size={18} />,
@@ -117,8 +213,8 @@ const Settings: React.FC = () => {
       items: [
         {
           key: 'offlineMode',
-          label: 'Offline Mode',
-          description: 'Download content for offline use',
+          label: t('settings.offlineMode'),
+          description: t('settings.offlineModeDesc'),
           value: settings.offlineMode,
           onChange: () => handleToggle('offlineMode'),
         },
@@ -326,8 +422,199 @@ const Settings: React.FC = () => {
                 </VStack>
               </Box>
 
+              {/* Cloud Sync Section */}
+              <Box>
+                <HStack gap={2} mb={3} px={2}>
+                  <Box color={colorMode === 'light' ? '#d4a574' : '#d4a574'}>
+                    {syncAvailable ? <Cloud size={20} /> : <CloudOff size={20} />}
+                  </Box>
+                  <Heading size="sm" color={colorMode === 'light' ? '#3e2723' : '#d7ccc8'}>
+                    {t('settings.sync.title')}
+                  </Heading>
+                </HStack>
+
+                {!syncAvailable && (
+                  <Box
+                    p={4}
+                    mb={3}
+                    borderRadius="xl"
+                    bg={colorMode === 'light' ? '#fff3e0' : '#3e2723'}
+                    borderWidth="1px"
+                    borderColor={colorMode === 'light' ? '#ffe0b2' : '#5d4037'}
+                  >
+                    <Text fontSize="xs" color={colorMode === 'light' ? '#e65100' : '#ffab91'}>
+                      {t('settings.sync.firebaseNotConfigured')}
+                    </Text>
+                  </Box>
+                )}
+
+                <VStack gap={3} align="stretch">
+                  {/* Export Progress */}
+                  <Box
+                    p={4}
+                    borderRadius="xl"
+                    bg={colorMode === 'light' ? 'white' : '#2c1810'}
+                    borderWidth="1px"
+                    borderColor={colorMode === 'light' ? '#e8dcc8' : '#5d4037'}
+                    opacity={syncAvailable ? 1 : 0.5}
+                  >
+                    <VStack align="stretch" gap={3}>
+                      <HStack justify="space-between">
+                        <VStack align="start" gap={0} flex={1}>
+                          <Text fontWeight="semibold" fontSize="sm" color={colorMode === 'light' ? '#3e2723' : '#d7ccc8'}>
+                            {t('settings.sync.export')}
+                          </Text>
+                          <Text fontSize="xs" color={colorMode === 'light' ? '#795548' : '#8d6e63'}>
+                            {t('settings.sync.exportDesc')}
+                          </Text>
+                        </VStack>
+                        <Button
+                          size="sm"
+                          onClick={handleExportData}
+                          disabled={!syncAvailable || isExporting}
+                          bg={colorMode === 'light' ? '#d4a574' : '#d4a574'}
+                          color="white"
+                          _hover={{ opacity: 0.8 }}
+                        >
+                          <HStack gap={1}>
+                            <Upload size={16} />
+                            <Text>{isExporting ? t('settings.sync.exporting') : t('settings.sync.exportButton')}</Text>
+                          </HStack>
+                        </Button>
+                      </HStack>
+
+                      {showExport && exportPIN && exportPIN.length === 6 && (
+                        <Box
+                          p={3}
+                          borderRadius="lg"
+                          bg={colorMode === 'light' ? '#f5e6d3' : '#3e2723'}
+                          borderWidth="1px"
+                          borderColor={colorMode === 'light' ? '#e8dcc8' : '#5d4037'}
+                        >
+                          <VStack gap={2} align="stretch">
+                            <Text fontSize="xs" fontWeight="semibold" color={colorMode === 'light' ? '#5d4037' : '#bcaaa4'}>
+                              {t('settings.sync.yourPinCode')}
+                            </Text>
+                            <HStack justify="center" gap={2}>
+                              {exportPIN.split('').map((digit, i) => (
+                                <Box
+                                  key={i}
+                                  bg="white"
+                                  borderWidth={2}
+                                  borderColor="#d4a574"
+                                  borderRadius="md"
+                                  w="32px"
+                                  h="40px"
+                                  display="flex"
+                                  alignItems="center"
+                                  justifyContent="center"
+                                  fontSize="xl"
+                                  fontWeight="bold"
+                                  color="#d4a574"
+                                >
+                                  {digit}
+                                </Box>
+                              ))}
+                            </HStack>
+                            <Button
+                              size="sm"
+                              onClick={handleCopyPIN}
+                              bg={colorMode === 'light' ? '#d4a574' : '#d4a574'}
+                              color="white"
+                              _hover={{ opacity: 0.8 }}
+                            >
+                              <HStack gap={1}>
+                                <Copy size={16} />
+                                <Text>{t('settings.sync.copyButton')}</Text>
+                              </HStack>
+                            </Button>
+                          </VStack>
+                        </Box>
+                      )}
+                    </VStack>
+                  </Box>
+
+                  {/* Import Progress */}
+                  <Box
+                    p={4}
+                    borderRadius="xl"
+                    bg={colorMode === 'light' ? 'white' : '#2c1810'}
+                    borderWidth="1px"
+                    borderColor={colorMode === 'light' ? '#e8dcc8' : '#5d4037'}
+                    opacity={syncAvailable ? 1 : 0.5}
+                  >
+                    <VStack align="stretch" gap={3}>
+                      <HStack justify="space-between">
+                        <VStack align="start" gap={0} flex={1}>
+                          <Text fontWeight="semibold" fontSize="sm" color={colorMode === 'light' ? '#3e2723' : '#d7ccc8'}>
+                            {t('settings.sync.import')}
+                          </Text>
+                          <Text fontSize="xs" color={colorMode === 'light' ? '#795548' : '#8d6e63'}>
+                            {t('settings.sync.importDesc')}
+                          </Text>
+                        </VStack>
+                        <Button
+                          size="sm"
+                          onClick={() => setShowImport(!showImport)}
+                          disabled={!syncAvailable}
+                          bg={colorMode === 'light' ? '#d4a574' : '#d4a574'}
+                          color="white"
+                          _hover={{ opacity: 0.8 }}
+                        >
+                          <HStack gap={1}>
+                            <Download size={16} />
+                            <Text>{showImport ? t('settings.sync.cancelButton') : t('settings.sync.importButton')}</Text>
+                          </HStack>
+                        </Button>
+                      </HStack>
+
+                      {showImport && (
+                        <Box
+                          p={3}
+                          borderRadius="lg"
+                          bg={colorMode === 'light' ? '#f5e6d3' : '#3e2723'}
+                          borderWidth="1px"
+                          borderColor={colorMode === 'light' ? '#e8dcc8' : '#5d4037'}
+                        >
+                          <VStack gap={2} align="stretch">
+                            <Text fontSize="xs" fontWeight="semibold" color={colorMode === 'light' ? '#5d4037' : '#bcaaa4'}>
+                              {t('settings.sync.enterPinCode')}
+                            </Text>
+                            <Input
+                              type="number"
+                              value={importPIN}
+                              onChange={(e) => setImportPIN(e.target.value)}
+                              placeholder={t('settings.sync.pinPlaceholder')}
+                              maxLength={6}
+                              size="sm"
+                              bg={colorMode === 'light' ? 'white' : '#2c1810'}
+                              borderColor={colorMode === 'light' ? '#e8dcc8' : '#5d4037'}
+                              color={colorMode === 'light' ? '#3e2723' : '#d7ccc8'}
+                              _focus={{
+                                borderColor: '#d4a574',
+                              }}
+                            />
+                            <Button
+                              size="sm"
+                              onClick={handleImportData}
+                              disabled={!importPIN || importPIN.length !== 6 || isImporting}
+                              bg={colorMode === 'light' ? '#d4a574' : '#d4a574'}
+                              color="white"
+                              _hover={{ opacity: 0.8 }}
+                            >
+                              {isImporting ? t('settings.sync.importing') : t('settings.sync.importButton')}
+                            </Button>
+                          </VStack>
+                        </Box>
+                      )}
+                    </VStack>
+                  </Box>
+                </VStack>
+              </Box>
+
               {/* Reset Button */}
               <Box
+                as="button"
                 p={4}
                 borderRadius="xl"
                 bg={colorMode === 'light' ? 'white' : '#2c1810'}
@@ -335,6 +622,7 @@ const Settings: React.FC = () => {
                 borderColor={colorMode === 'light' ? '#e8dcc8' : '#5d4037'}
                 textAlign="center"
                 cursor="pointer"
+                onClick={handleResetProgress}
                 _hover={{
                   bg: colorMode === 'light' ? '#fef5e7' : '#3e2723',
                 }}
