@@ -10,9 +10,11 @@
 
 # production
 /dist
+/build
 
 # misc
 .DS_Store
+.env
 .env.local
 .env.development.local
 .env.test.local
@@ -29,3 +31,24 @@ yarn-error.log*
 
 # Optional eslint cache
 .eslintcache
+
+# Capacitor
+/android/app/build/
+/android/app/release/
+/android/build/
+/android/.gradle/
+/ios/App/build/
+/ios/App/Pods/
+*.keystore
+*.jks
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+
+# Editor
+*.swp
+*.swo
+*~
+.vscode/settings.json
