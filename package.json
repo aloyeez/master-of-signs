@@ -1,5 +1,5 @@
 {
-  "name": "ionic-app-base",
+  "name": "master-of-signs",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
+    "@capacitor/app": "^7.1.0",
+    "@capacitor/camera": "^7.0.2",
     "@capacitor/cli": "^7.4.3",
     "@capacitor/core": "^7.4.3",
     "@chakra-ui/color-mode": "^2.2.0",
@@ -24,6 +26,7 @@
     "@ionic/react-router": "^8.7.7",
     "@types/react-router": "^5.1.20",
     "@types/react-router-dom": "^5.3.3",
+    "firebase": "^12.6.0",
     "framer-motion": "^12.23.24",
     "ionicons": "^7.4.0",
     "lucide-react": "^0.546.0",
@@ -35,6 +38,7 @@
     "react-router-dom": "^5.3.4"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@testing-library/dom": ">=7.21.4",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^16.2.0",
@@ -58,5 +62,8 @@
   },
   "overrides": {
     "rollup": "4.44.0"
+  },
+  "optionalDependencies": {
+    "@rollup/rollup-win32-x64-msvc": "^4.53.2"
   }
 }
