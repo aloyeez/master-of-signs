@@ -73,7 +73,12 @@ const Settings: React.FC = () => {
   const handleResetProgress = () => {
     if (confirm('Are you sure you want to reset all your progress? This action cannot be undone.')) {
       resetProgress();
-      alert('All progress has been reset successfully.');
+      toaster.success({
+        title: t('settings.resetSuccess'),
+        description: t('settings.resetSuccessDesc'),
+      });
+      // Reload the page after a short delay to reflect changes
+      setTimeout(() => window.location.reload(), 1000);
     }
   };
 
