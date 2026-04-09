@@ -58,6 +58,11 @@ export const saveProgress = (progress: UserProgress): void => {
 export const resetProgress = (): UserProgress => {
   const emptyProgress = getEmptyProgress();
   saveProgress(emptyProgress);
+
+  // Also clear flashcard learned signs for all countries
+  localStorage.removeItem('cz-learned-signs');
+  localStorage.removeItem('at-learned-signs');
+
   return emptyProgress;
 };
 
