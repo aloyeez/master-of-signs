@@ -79,7 +79,7 @@ const AppContent: React.FC = () => {
         <Home />
       </Route>
       <Route exact path="/">
-        <Redirect to="/home" />
+        <Redirect to="/home" push={false} />
       </Route>
       <Route path="/settings" component={Settings} />
       <Route path="/statistics" component={Statistics} />
