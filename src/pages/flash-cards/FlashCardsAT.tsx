@@ -464,7 +464,7 @@ const FlashCardsAT: React.FC = () => {
               )}
 
               {/* Flashcard */}
-              {sessionStarted && !isComplete ? (
+              {sessionStarted && !isComplete && (
                 <Box
                   position="relative"
                   flex="1"
@@ -641,8 +641,10 @@ const FlashCardsAT: React.FC = () => {
                     </Box>
                   </Box>
                 </Box>
-              ) : (
-                /* Summary */
+              )}
+
+              {/* Summary - Only show when session is complete AND was started */}
+              {sessionStarted && isComplete && (
                 <Box
                   flex="1"
                   display="flex"
